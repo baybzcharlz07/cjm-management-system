@@ -71,6 +71,8 @@ Reservations use half-open time windows. An overdue released vehicle blocks new 
 
 ## Hostinger deployment plan
 
+For a PHP/MySQL deployment, see [Deploy CJM on Hostinger Web Hosting](hosting/README.md).
+
 Confirm the account's supported application runtime, database and HTTPS, then choose a domain or subdomain. If the plan supports the Python backend with persistent storage, run it behind a production HTTPS service. If the plan provides PHP and MySQL, port the API while retaining its request and response formats. Preserve the overlap and pickup checks inside transactions that lock the relevant vehicle row before reading and writing availability. Run the same overlap, pause, alert and attribution tests against the hosted database.
 
 Before inviting operators, remove sample data and credentials, configure secrets, add login rate limits and HTTPS session cookies, and set up backups and release access through a private Git repository.
