@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CJM Management System</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="shell masthead">
+      <strong>CJM Management System</strong>
+      <nav id="header-tools" class="header-tools" aria-label="App controls" hidden>
+        <button id="show-alerts" type="button" class="header-control" aria-label="Alerts">
+          <span class="bell-icon" aria-hidden="true">🔔</span>
+          <span id="alerts-count" aria-hidden="true" hidden></span>
+        </button>
+        <details id="header-menu" class="header-menu">
+          <summary class="header-control" aria-label="Main menu"><span class="menu-icon" aria-hidden="true"></span></summary>
+          <div class="menu-actions">
+            <button id="add-vehicle" type="button">Add car</button>
+            <button id="manage-operators" type="button">Manage operators</button>
+            <button id="show-history" type="button">Monthly history</button>
+            <button id="show-sales" type="button">Sales Performance</button>
+            <button id="show-removed-cars" type="button">Removed cars</button>
+            <button id="logout" type="button">Sign out</button>
+          </div>
+        </details>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <section id="signin" class="panel login" hidden>
+      <h1>Team sign-in</h1>
+      <form id="login-form">
+        <label>Team username<input name="username" autocomplete="username" required></label>
+        <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+        <button>Sign in</button>
+      </form>
+    </section>
+    <p id="message" role="status" hidden></p>
+    <section id="dashboard" hidden>
+      <section aria-labelledby="fleet-heading">
+        <div class="garage-intro">
+          <h1 id="fleet-heading">CJM Garage</h1>
+          <form id="garage-search" class="garage-search" role="search">
+            <label class="fleet-search">Find a car or booking
+              <input id="fleet-search" type="search" list="fleet-name-suggestions" placeholder="Plate, model, owner or operator" autocomplete="off">
+            </label>
+            <button type="submit">Search</button>
+          </form>
+          <p id="fleet-counts" class="model" role="status"></p>
+          <div class="booking-actions" role="group" aria-label="Booking actions">
+            <button id="toggle-bookings" type="button" class="secondary" aria-expanded="false" aria-controls="booking-list">View bookings</button>
+            <button id="new-booking">Reserve booking</button>
+          </div>
+        </div>
+        <datalist id="fleet-name-suggestions"></datalist>
+        <div class="garage-controls">
+          <div id="fleet-filters" class="fleet-filters" role="group" aria-label="Filter cars by availability">
+            <button type="button" class="secondary" data-status="available" aria-pressed="false">Available cars</button>
+            <button type="button" class="secondary" data-status="reserved" aria-pressed="false">Reserved</button>
+            <button type="button" class="secondary" data-status="other" aria-pressed="false">Out / paused</button>
+            <button type="button" class="secondary" data-status="all" aria-pressed="false">All cars</button>
+          </div>
+        </div>
+        <button id="fleet-back" type="button" class="secondary" hidden>Back</button>
+        <p id="fleet-empty" hidden>No cars match your search.</p>
+        <ul id="fleet" class="fleet" hidden></ul>
+      </section>
+      <section id="reservation" class="panel" hidden>
+        <h2>Reserve a car</h2>
+        <form id="reserve-form">
+          <div class="grid">
+            <label>Planned pickup<input type="datetime-local" name="pickup" required></label>
+            <label>Planned return<input type="datetime-local" name="due" required></label>
+            <label>Car model<select name="model" required></select></label>
+            <label>Plate number<select name="plate" required></select></label>
+            <label>Booked by<select name="booked_by" required></select></label>
+          </div>
+          <p id="plate-summary" aria-live="polite" hidden></p>
+          <fieldset>
+            <legend>Sample payment · PHP</legend>
+            <div class="grid">
+              <label>Rental total (optional)<input name="rental_total" inputmode="decimal" maxlength="10" placeholder="1500.00"></label>
+              <label>Down payment received<input name="dp_received" inputmode="decimal" maxlength="10" value="0"></label>
+            </div>
+            <p id="payment-summary" aria-live="polite"></p>
+          </fieldset>
+          <p id="availability" aria-live="polite"></p>
+          <div class="actions"><button>Save reservation</button><button id="cancel-reserve" type="button" class="secondary">Cancel</button></div>
+        </form>
+      </section>
+      <div id="booking-list" hidden>
+        <p id="bookings-empty" hidden>No bookings match your search.</p>
+        <div id="bookings"></div>
+      </div>
+    </section>
+  </main>
+  <dialog id="sales-dialog" class="wide-dialog" aria-labelledby="sales-title">
+    <div class="heading">
+      <h2 id="sales-title">Sales Performance</h2>
+      <button type="button" class="secondary" data-close>Close</button>
+    </div>
+    <div class="sales-range">
+      <label>Compare
+        <select id="sales-compare">
+          <option value="off">Off</option>
+          <option value="month">This month vs last month</option>
+          <option value="custom">Two custom ranges</option>
+        </select>
+      </label>
+      <label id="sales-range-label">Date range
+        <select id="sales-range">
+          <option value="all">All time</option>
+          <option value="7">Last 7 days</option>
+          <option value="28">Last 28 days</option>
+          <option value="90">Last 90 days</option>
+          <option value="month">This month</option>
+          <option value="custom">Custom range</option>
+        </select>
+      </label>
+      <div id="sales-custom" class="grid" hidden>
+        <label>Start date<input id="sales-start" type="date"></label>
+        <label>End date<input id="sales-end" type="date"></label>
+      </div>
+      <fieldset id="sales-compare-custom" hidden>
+        <legend>Comparison range</legend>
+        <div class="grid">
+          <label>Comparison start<input id="sales-compare-start" type="date"></label>
+          <label>Comparison end<input id="sales-compare-end" type="date"></label>
+        </div>
+      </fieldset>
+    </div>
+    <p id="sales-updated" class="model" role="status"></p>
+    <div id="sales-comparison-summary" hidden></div>
+    <section id="sales-trends" class="sales-trends" aria-label="Trends over time" hidden>
+      <div>
+        <h3>Bookings and sales over time</h3>
+        <div class="sales-chart-legend">
+          <span>Bookings · left scale</span>
+          <span>Recorded rental value · right scale</span>
+          <span id="sales-compare-legend" hidden>Comparison period · lighter lines</span>
+        </div>
+        <div class="sales-chart-area">
+          <canvas id="sales-chart" height="190" tabindex="0" aria-label="Bookings and sales chart. Use the left and right arrow keys to explore dates."></canvas>
+          <div id="sales-chart-marker" hidden aria-hidden="true"></div>
+          <div id="sales-chart-tooltip" role="status" hidden></div>
+        </div>
+      </div>
+      <details>
+        <summary>View chart data</summary>
+        <table>
+          <thead><tr><th scope="col">Period</th><th scope="col">Bookings</th><th scope="col">Rental value</th></tr></thead>
+          <tbody id="sales-trend-data"></tbody>
+        </table>
+      </details>
+    </section>
+    <div id="sales-stats"></div>
+  </dialog>
+  <dialog id="removed-cars-dialog" class="wide-dialog" aria-labelledby="removed-cars-title">
+    <div class="heading">
+      <h2 id="removed-cars-title">Removed cars</h2>
+      <button type="button" class="secondary" data-close>Close</button>
+    </div>
+    <p id="removed-cars-empty" class="model">No removed cars.</p>
+    <ul id="removed-fleet" class="fleet"></ul>
+  </dialog>
+  <dialog id="booking-details-dialog" class="wide-dialog" aria-labelledby="booking-details-title">
+    <div class="heading">
+      <h2 id="booking-details-title">Booking details</h2>
+      <button id="close-booking-details" type="button" class="secondary" data-close>Close</button>
+    </div>
+    <div id="booking-details"></div>
+  </dialog>
+  <dialog id="handover" aria-labelledby="handover-title">
+    <form id="handover-form">
+      <h2 id="handover-title"></h2>
+      <label><span id="operator-label"></span><select id="handover-operator" required></select></label>
+      <p id="handover-error" role="alert" hidden></p>
+      <div class="actions"><button id="confirm-handover"></button><button type="button" id="cancel-handover" class="secondary">Cancel</button></div>
+    </form>
+  </dialog>
+  <dialog id="cancel-dialog" aria-labelledby="cancel-title">
+    <form id="cancel-form">
+      <h2 id="cancel-title">Cancel reservation</h2>
+      <p id="cancel-context"></p>
+      <label>Has the customer already paid the cancellation fee?
+        <select name="fee_paid" required>
+          <option value="">Select an answer</option>
+          <option value="yes">Yes, the fee was paid</option>
+          <option value="no">No, the fee has not been paid</option>
+        </select>
+      </label>
+      <p id="unpaid-cancellation" role="status" hidden>The reservation stays active until payment is confirmed.</p>
+      <label>Cancelled by<select name="cancelled_by" required></select></label>
+      <p class="form-error" role="alert" hidden></p>
+      <div class="actions"><button type="submit" disabled>Confirm cancellation</button><button type="button" class="secondary" data-close>Keep reservation</button></div>
+    </form>
+  </dialog>
+  <dialog id="vehicle-dialog" aria-labelledby="vehicle-title">
+    <form id="vehicle-form">
+      <h2 id="vehicle-title">Add car</h2>
+      <input type="hidden" name="original_plate">
+      <div class="grid">
+        <label>Make<input name="make" maxlength="80" required></label>
+        <label>Model<input name="model" maxlength="80" required></label>
+        <label>Year (optional)<input name="year" inputmode="numeric" pattern="[0-9]{4}"></label>
+        <label>Plate number<input name="plate" maxlength="24" required></label>
+        <label>Car color (optional)<input name="color" maxlength="80"></label>
+      </div>
+      <label>Owner<select name="owner" required></select></label>
+      <button id="add-owner" class="secondary" type="button">Add new owner</button>
+      <label>SYNOTRACK GPS link (optional)<input name="gps_url" type="url" maxlength="2048" placeholder="https://"></label>
+      <label id="vehicle-added-by">Added by<select name="added_by" required></select></label>
+      <p class="form-error" role="alert" hidden></p>
+      <div class="actions"><button type="submit">Save car</button><button type="button" class="secondary" data-close>Cancel</button></div>
+    </form>
+  </dialog>
+  <dialog id="remove-car-dialog" aria-labelledby="remove-car-title">
+    <form id="remove-car-form">
+      <h2 id="remove-car-title">Remove car</h2>
+      <p id="remove-car-context"></p>
+      <p id="fleet-change-description"></p>
+      <label><span id="fleet-change-operator"></span><select name="recorded_by" required></select></label>
+      <p class="form-error" role="alert" hidden></p>
+      <div class="actions"><button id="confirm-fleet-change" type="submit">Remove car</button><button type="button" class="secondary" data-close>Cancel</button></div>
+    </form>
+  </dialog>
+  <dialog id="vehicle-activity-dialog" aria-labelledby="vehicle-activity-title">
+    <div class="heading"><h2 id="vehicle-activity-title">Vehicle activity</h2><button type="button" class="secondary" data-close>Close</button></div>
+    <div id="vehicle-activity" class="records"></div>
+  </dialog>
+  <dialog id="owner-dialog" aria-labelledby="owner-title">
+    <form id="owner-form">
+      <h2 id="owner-title">Add new owner</h2>
+      <label>Owner name<input name="name" maxlength="80" required></label>
+      <p class="model">New owners also appear in Manage operators.</p>
+      <p class="form-error" role="alert" hidden></p>
+      <div class="actions"><button type="submit">Save owner</button><button type="button" class="secondary" data-close>Cancel</button></div>
+    </form>
+  </dialog>
+  <dialog id="operators-dialog" aria-labelledby="operators-title">
+    <form id="operators-form">
+      <h2 id="operators-title">Manage operators</h2>
+      <label>Operator name<input name="name" maxlength="80" required></label>
+      <fieldset>
+        <legend>Operator's car</legend>
+        <div class="grid">
+          <label>Car make<input name="car_make" maxlength="80" required></label>
+          <label>Car model<input name="car_model" maxlength="80" required></label>
+          <label>Plate number<input name="car_plate" maxlength="24" autocapitalize="characters" required></label>
+          <label>Car color<input name="car_color" maxlength="80" required></label>
+        </div>
+      </fieldset>
+      <label>Added by<select name="added_by" required></select></label>
+      <div class="actions"><button type="submit">Add operator</button></div>
+      <p class="form-error" role="alert" hidden></p>
+    </form>
+    <ul id="operator-list"></ul>
+    <button type="button" class="secondary" data-close>Done</button>
+  </dialog>
+  <dialog id="operator-car-dialog" aria-labelledby="operator-car-title">
+    <form id="operator-car-form">
+      <h2 id="operator-car-title">Add operator car</h2>
+      <p>This car will also be available to reserve in the fleet.</p>
+      <div class="grid">
+        <label>Car make<input name="car_make" maxlength="80" required></label>
+        <label>Car model<input name="car_model" maxlength="80" required></label>
+        <label>Plate number<input name="car_plate" maxlength="24" autocapitalize="characters" required></label>
+        <label>Car color<input name="car_color" maxlength="80" required></label>
+      </div>
+      <p class="form-error" role="alert" hidden></p>
+      <label>Added by<select name="added_by" required></select></label>
+      <div class="actions"><button type="submit">Save car</button><button type="button" class="secondary" data-close>Cancel</button></div>
+    </form>
+  </dialog>
+  <dialog id="pause-dialog" aria-labelledby="pause-title">
+    <form id="pause-form">
+      <h2 id="pause-title">Pause rentals</h2>
+      <label>Reason<select name="reason" required><option>Taken by Owner</option><option>Taken by Operator</option></select></label>
+      <label>Person taking the car<input name="taken_by" maxlength="80" required></label>
+      <div class="grid">
+        <label>Planned pickup<input name="pickup" type="datetime-local" required></label>
+        <label>Expected return (optional)<input name="due" type="datetime-local"></label>
+      </div>
+      <label>Recorded by<select name="entered_by" required></select></label>
+      <p class="form-error" role="alert" hidden></p>
+      <div id="pause-preview" aria-live="polite" hidden></div>
+      <div class="actions">
+        <button id="review-pause" type="submit">Review affected bookings</button>
+        <button id="confirm-pause" type="button" hidden>Confirm pause</button>
+        <button type="button" class="secondary" data-close>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="pause-details-dialog" class="wide-dialog" aria-labelledby="pause-details-title">
+    <div class="heading">
+      <h2 id="pause-details-title">Rental pause details</h2>
+      <button type="button" class="secondary" data-close>Close</button>
+    </div>
+    <div id="pause-details" class="records"></div>
+  </dialog>
+  <dialog id="resume-dialog" aria-labelledby="resume-title">
+    <form id="resume-form">
+      <h2 id="resume-title">Return and resume rentals</h2>
+      <p id="resume-context"></p>
+      <label><span id="resume-operator-label">Returned by</span><select name="returned_by" required></select></label>
+      <p class="form-error" role="alert" hidden></p>
+      <div class="actions"><button id="confirm-resume">Record return and resume</button><button type="button" class="secondary" data-close>Cancel</button></div>
+    </form>
+  </dialog>
+  <dialog id="resolve-dialog" aria-labelledby="resolve-title">
+    <form id="resolve-form">
+      <h2 id="resolve-title">Resolve booking conflict</h2>
+      <p id="resolve-context"></p>
+      <div class="grid">
+        <label>Planned pickup<input name="pickup" type="datetime-local" required></label>
+        <label>Planned return<input name="due" type="datetime-local" required></label>
+      </div>
+      <label>Replacement plate<select name="plate" required></select></label>
+      <label>Resolved by<select name="changed_by" required></select></label>
+      <p class="form-error" role="alert" hidden></p>
+      <div class="actions"><button>Save booking change</button><button type="button" class="secondary" data-close>Cancel</button></div>
+    </form>
+  </dialog>
+  <dialog id="alerts-dialog" class="wide-dialog" aria-labelledby="alerts-title">
+    <div class="heading"><h2 id="alerts-title">Fleet alerts</h2><button type="button" class="secondary" data-close>Close</button></div>
+    <div id="alert-list" class="records"></div>
+  </dialog>
+  <dialog id="history-dialog" class="wide-dialog" aria-labelledby="history-title">
+    <div class="heading"><h2 id="history-title">Monthly history</h2><button type="button" class="secondary" data-close>Close</button></div>
+    <form id="history-filters" class="grid">
+      <label>Month<input name="month" type="month" required></label>
+      <label>Plate<select name="plate"></select></label>
+      <label>Operator<select name="operator"></select></label>
+    </form>
+    <div id="history-list" class="records"></div>
+  </dialog>
+</body>
+</html>
