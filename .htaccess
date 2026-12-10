@@ -1,0 +1,4 @@
+DirectoryIndex index.html
+Options -Indexes
+RewriteEngine On
+RewriteRule ^api/v1(?:/.*)?$ api.php [END]
