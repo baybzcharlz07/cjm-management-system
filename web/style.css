@@ -1,0 +1,202 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #172338;
+  background: #f2f5f8;
+  --brand: #174c40;
+  --line: #d7e0e7;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+header { background: #142638; color: white; }
+.shell { width: min(100% - 2rem, 58rem); margin: auto; }
+.masthead { display: flex; justify-content: space-between; align-items: center; gap: .75rem; min-height: 4.5rem; }
+.masthead strong { font-size: 1.25rem; }
+.header-tools { display: flex; align-items: center; gap: .35rem; flex-shrink: 0; }
+.header-menu { position: relative; z-index: 3; }
+.header-control {
+  position: relative; display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
+  padding: 0; border: 0; border-radius: .55rem; background: transparent; color: white;
+  list-style: none; cursor: pointer;
+}
+.header-control::-webkit-details-marker { display: none; }
+.header-control:hover, .header-menu[open] summary { background: #ffffff20; }
+.menu-icon {
+  width: 1.25rem; height: 2px; border-radius: 2px; background: currentColor;
+  box-shadow: 0 -.36rem currentColor, 0 .36rem currentColor;
+}
+.bell-icon { font-size: 1.25rem; line-height: 1; }
+#alerts-count {
+  position: absolute; top: .08rem; inset-inline-end: 0; display: grid; place-items: center;
+  min-width: 1.15rem; height: 1.15rem; padding: 0 .22rem; border-radius: 1rem;
+  background: #a72820; color: white; font-size: .72rem; font-weight: 700;
+}
+main { padding-block: 2rem 4rem; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(1.65rem, 5vw, 2.35rem); letter-spacing: -.035em; }
+h2 { font-size: 1.2rem; }
+.section-title { font-size: 1.5rem; }
+.fleet { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .75rem; padding: 0; margin: 1rem 0 2rem; list-style: none; }
+.fleet-car { display: grid; align-content: start; gap: .35rem; justify-items: start; }
+.vehicle-card-title { display: flex; align-items: center; justify-content: space-between; gap: .4rem; width: 100%; }
+.vehicle-card-title h2 { min-width: 0; overflow-wrap: anywhere; }
+.vehicle-menu { position: relative; flex-shrink: 0; }
+.vehicle-menu summary {
+  display: grid; place-items: center; list-style: none; cursor: pointer;
+  width: 2.75rem; height: 2.75rem; border-radius: .55rem; font-size: 1.5rem;
+}
+.vehicle-menu summary::-webkit-details-marker { display: none; }
+.vehicle-menu summary:hover, .vehicle-menu[open] summary { background: #f2f5f8; }
+.menu-actions {
+  position: absolute; z-index: 2; inset-inline-end: 0; top: calc(100% + .25rem);
+  display: grid; width: min(12rem, calc(100vw - 2rem)); padding: .25rem;
+  border: 1px solid var(--line); border-radius: .7rem; background: white; color: #172338;
+  box-shadow: 0 .35rem 1.25rem #14263824;
+}
+.menu-actions button, .menu-actions a {
+  display: flex; align-items: center; min-height: 2.75rem; padding: .45rem .65rem;
+  color: inherit; text-decoration: none; text-align: start; background: transparent;
+  border: 0; border-radius: .45rem; font-weight: 550;
+}
+.menu-actions button:hover, .menu-actions a:hover { background: #f2f5f8; }
+.menu-actions .remove-car-action { color: #832318; }
+.vehicle-description { overflow-wrap: anywhere; }
+.vehicle-status { display: flex; align-items: center; gap: .3rem; min-height: 2.75rem; }
+.exclamation {
+  display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem;
+  border-radius: 50%; background: #a72820; color: white; font-size: .85rem; font-weight: 800;
+}
+.vehicle-status .pause-warning {
+  display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0;
+  min-height: 0; border: 0; background: transparent;
+}
+.pause-warning:hover { background: #ffe4e0; }
+.rental-cost { display: inline-flex; align-items: center; gap: .35rem; }
+.heading, .actions { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.actions { justify-content: flex-start; }
+.panel, dialog { border: 1px solid var(--line); background: white; border-radius: 1rem; padding: clamp(1rem, 4vw, 1.5rem); }
+.login { max-width: 26rem; margin: 3vh auto 0; }
+#reservation, #bookings { margin-top: 1rem; }
+#bookings, form, .grid { display: grid; gap: 1rem; }
+.booking-summary { display: grid; gap: .65rem; }
+.booking-summary > button { justify-self: start; }
+#booking-details { margin-top: 1rem; }
+.login form, #reservation form { margin-top: 1.25rem; }
+.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+label { display: grid; gap: .35rem; font-weight: 650; min-width: 0; }
+input, select, button { font: inherit; min-height: 2.8rem; border-radius: .55rem; padding: .55rem .75rem; }
+input, select { width: 100%; min-width: 0; border: 1px solid #8b9aa7; background: white; color: inherit; }
+button { cursor: pointer; font-weight: 650; background: var(--brand); border: 1px solid var(--brand); color: white; }
+button.secondary { background: #f3f7f7; color: var(--brand); border-color: #c2d2d2; }
+button:hover { filter: brightness(.93); }
+button:disabled { opacity: .6; cursor: wait; }
+:focus-visible { outline: 3px solid #347bba; outline-offset: 2px; }
+.model, dt, #availability { color: #44576b; }
+#availability:empty { display: none; }
+dl { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr); margin-block: 1rem; gap: .55rem .75rem; }
+dd { margin: 0; overflow-wrap: anywhere; }
+.status { border-radius: 1rem; padding: .3rem .65rem; font-size: .85rem; font-weight: 700; background: #e3edf9; }
+.status.released { background: #fff2d3; color: #624000; }
+.status.overdue { background: #ffe4e0; color: #832318; }
+.status.returned { background: #dbefe5; color: #154734; }
+#message { padding: .8rem 1rem; background: #e0ede9; border-radius: .55rem; margin-block: 0 1rem; }
+.login + #message { margin: 1rem auto; }
+dialog { width: min(28rem, 100% - 2rem); }
+dialog::backdrop { background: #14263899; }
+#handover-error, .form-error { color: #832318; }
+#operator-list { display: grid; gap: .5rem; padding: 0; list-style: none; }
+#operator-list > li { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; }
+.operator-details { min-width: 0; overflow-wrap: anywhere; }
+.operator-cars { padding-left: 1rem; margin: .25rem 0; }
+.operator-options { flex-shrink: 0; }
+.operator-options summary { cursor: pointer; padding: .3rem; }
+.operator-actions { display: grid; gap: .35rem; }
+#add-owner { justify-self: start; }
+@media (max-width: 540px) {
+  main { padding-top: 1.25rem; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  dl { grid-template-columns: minmax(0, 7rem) minmax(0, 1fr); font-size: .92rem; }
+}
+.garage-intro {
+  display: grid;
+  justify-items: center;
+  gap: 1.35rem;
+  padding: clamp(1.5rem, 5vw, 3.25rem) clamp(1rem, 4vw, 2.5rem);
+  border: 1px solid #d6e5e0;
+  border-radius: 1.35rem;
+  background: radial-gradient(ellipse at top right, #d8e9e0, transparent 68%), #edf4f2;
+}
+.garage-intro h1 { font-size: clamp(2rem, 6vw, 3.5rem); color: #153d35; }
+.garage-search {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: .75rem;
+  width: min(100%, 37rem);
+  padding: .8rem;
+  border: 1px solid #d0ded9;
+  border-radius: .9rem;
+  background: white;
+}
+.garage-search input, .garage-search button { min-height: 3rem; }
+.garage-search button { padding-inline: 1.35rem; }
+.garage-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .75rem 1.25rem;
+  margin-top: 1rem;
+}
+.fleet-filters, .booking-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.fleet-filters, .booking-actions { justify-content: center; }
+.fleet-filters button { border-radius: 2rem; }
+#fleet-back { margin-top: .85rem; }
+@media (max-width: 540px) {
+  .fleet-filters, .booking-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+}
+@media (max-width: 420px) {
+  .garage-search { grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+}
+.fleet-filters button[aria-pressed="true"] { background: var(--brand); color: white; border-color: var(--brand); }
+#fleet-empty, #bookings-empty { margin-top: 1rem; }
+#plate-summary { color: #174c40; overflow-wrap: anywhere; }
+.status.cancelled { background: #edf0f3; color: #344052; }
+#removed-cars-empty { margin-top: 1rem; }
+button.danger { background: #832318; border-color: #832318; }
+fieldset { border: 1px solid var(--line); border-radius: .6rem; padding: .75rem; margin: 0; min-width: 0; }
+legend { font-weight: 650; }
+#payment-summary { margin-top: .75rem; }
+#pause-preview { border: 1px solid var(--line); border-radius: .6rem; padding: .75rem; }
+.wide-dialog { width: min(46rem, 100% - 2rem); }
+.records { display: grid; gap: .75rem; margin-top: 1rem; }
+#history-filters { margin-top: 1rem; }
+.status.due { background: #fff2d3; color: #624000; }
+h3 { margin: 0; font-size: 1.05rem; }
+.sales-range { display: grid; gap: .65rem; margin-block: 1rem; }
+.sales-trends { display: grid; gap: 1rem; margin-block: 1rem; }
+.sales-trends canvas { display: block; width: 100%; height: 190px; }
+.sales-chart-area { position: relative; }
+#sales-chart { cursor: crosshair; }
+#sales-chart-marker, #sales-chart-tooltip { position: absolute; pointer-events: none; }
+#sales-chart-marker { top: 20px; bottom: 30px; border-left: 1px dashed #617180; }
+#sales-chart-tooltip {
+  top: .3rem;
+  max-width: 100%;
+  padding: .5rem .7rem;
+  border: 1px solid #d6e5e0;
+  border-radius: .55rem;
+  background: white;
+  box-shadow: 0 2px 8px #17233826;
+  font-size: .85rem;
+}
+.sales-chart-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin-block: .5rem; font-size: .85rem; }
+.sales-chart-legend span:first-child { color: #255bb5; }
+.sales-chart-legend span:nth-child(2) { color: #187450; }
+#sales-comparison-summary { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); margin-top: .75rem; }
+.sales-trends table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.sales-trends th, .sales-trends td { padding: .4rem; border-bottom: 1px solid #d6e5e0; text-align: start; }
