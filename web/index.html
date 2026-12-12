@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CJM Management System</title>
-  <link rel="stylesheet" href="/style.css?v=availability-calendar">
-  <script src="/app.js?v=availability-calendar" defer></script>
+  <link rel="stylesheet" href="/style.css?v=return-calendar">
+  <script src="/app.js?v=return-calendar" defer></script>
 </head>
 <body>
   <header>
@@ -21,6 +21,7 @@
           <div class="menu-actions">
             <button id="add-vehicle" type="button">Add car</button>
             <button id="manage-operators" type="button">Manage operators</button>
+            <button id="show-return-calendar" type="button">Return calendar</button>
             <button id="show-history" type="button">Monthly history</button>
             <button id="show-sales" type="button">Sales Performance</button>
             <button id="show-removed-cars" type="button">Removed cars</button>
@@ -166,6 +167,24 @@
     </div>
     <p id="removed-cars-empty" class="model">No removed cars.</p>
     <ul id="removed-fleet" class="fleet"></ul>
+  </dialog>
+  <dialog id="return-calendar" aria-labelledby="return-calendar-title">
+    <div class="heading">
+      <h2 id="return-calendar-title">Return calendar</h2>
+      <button type="button" class="secondary" data-close>Close</button>
+    </div>
+    <div class="calendar-navigation">
+      <button id="return-prev" type="button" class="secondary" aria-label="Previous month">‹</button>
+      <h3 id="return-month" aria-live="polite"></h3>
+      <button id="return-next" type="button" class="secondary" aria-label="Next month">›</button>
+    </div>
+    <div class="calendar-grid calendar-weekdays" aria-hidden="true">
+      <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+    </div>
+    <ol id="return-days" class="calendar-grid" aria-label="Scheduled returns by day"></ol>
+    <h3 id="return-date" aria-live="polite"></h3>
+    <ul id="return-list" class="return-list" aria-labelledby="return-date"></ul>
+    <p id="return-empty" class="model" role="status" hidden>No cars due back on this date.</p>
   </dialog>
   <dialog id="vehicle-calendar" aria-labelledby="calendar-title">
     <div class="heading">

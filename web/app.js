@@ -401,6 +401,7 @@ function openPausesFor(plate) {
 
 const calendarDialog = $('#vehicle-calendar');
 const calendarMonthName = new Intl.DateTimeFormat(undefined, {month: 'long', year: 'numeric'});
+const calendarDateName = new Intl.DateTimeFormat(undefined, {dateStyle: 'full'});
 let calendarPlate;
 let calendarMonth;
 
@@ -422,32 +423,112 @@ function calendarBlocks(plate) {
   ];
 }
 
-function renderCalendar() {
-  const year = calendarMonth.getFullYear();
-  const month = calendarMonth.getMonth();
-  const blocks = calendarBlocks(calendarPlate);
-  const now = dashboard.now;
-  const cells = Array.from({length: calendarMonth.getDay()}, () => {
+function monthCells(firstDay, renderDay) {
+  const year = firstDay.getFullYear();
+  const month = firstDay.getMonth();
+  const cells = Array.from({length: firstDay.getDay()}, () => {
     const cell = element('li', '');
     cell.setAttribute('aria-hidden', 'true');
     return cell;
   });
   const days = new Date(year, month + 1, 0).getDate();
   for (let day = 1; day <= days; day++) {
-    const date = new Date(year, month, day);
+    cells.push(renderDay(new Date(year, month, day)));
+  }
+  return cells;
+}
+
+function renderCalendar() {
+  const blocks = calendarBlocks(calendarPlate);
+  const now = dashboard.now;
+  const cells = monthCells(calendarMonth, date => {
     const start = date.getTime() / 1000;
-    const end = new Date(year, month, day + 1).getTime() / 1000;
+    const end = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime() / 1000;
     const overlaps = block => block.start < end && block.end > Math.max(start, now);
     const status = end <= now ? 'Past' :
       blocks.some(block => block.status === 'Paused' && overlaps(block)) ? 'Paused' :
       blocks.some(overlaps) ? 'Booked' : 'Available';
-    const cell = element('li', String(day), 'calendar-day calendar-' + status.toLowerCase());
-    cell.setAttribute('aria-label', dates.format(date) + ' · ' + status);
+    const cell = element('li', String(date.getDate()), 'calendar-day calendar-' + status.toLowerCase());
+    cell.setAttribute('aria-label', calendarDateName.format(date) + ' · ' + status);
     cell.title = status;
-    cells.push(cell);
-  }
+    return cell;
+  });
   $('#calendar-month').textContent = calendarMonthName.format(calendarMonth);
   $('#calendar-days').replaceChildren(...cells);
+}
+
+const returnCalendar = $('#return-calendar');
+let returnMonth;
+let selectedReturnDay;
+
+function scheduledReturns(firstDay) {
+  const year = firstDay.getFullYear();
+  const month = firstDay.getMonth();
+  const byDay = new Map();
+  for (const booking of dashboard.bookings) {
+    if (booking.returned_at || booking.cancelled_at || (booking.vehicle_removed_at && !booking.released_at)) continue;
+    const due = new Date(booking.due * 1000);
+    if (due.getFullYear() !== year || due.getMonth() !== month) continue;
+    const day = due.getDate();
+    if (!byDay.has(day)) byDay.set(day, []);
+    byDay.get(day).push(booking);
+  }
+  for (const bookings of byDay.values()) bookings.sort((a, b) => a.due - b.due || a.id - b.id);
+  return byDay;
+}
+
+function showReturnsForDay(date, bookings) {
+  selectedReturnDay = date.getDate();
+  for (const button of $('#return-days').querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', String(Number(button.dataset.day) === selectedReturnDay));
+  }
+  const label = calendarDateName.format(date);
+  $('#return-date').textContent = label + ' · ' + bookings.length + (bookings.length === 1 ? ' return' : ' returns');
+  $('#return-empty').hidden = bookings.length > 0;
+  $('#return-list').replaceChildren(...bookings.map(booking => {
+    const row = element('li', '', 'panel booking-summary');
+    row.append(bookingHeading(booking), element('p', 'Due ' + dateText(booking.due), 'model'),
+      bookingDetailsButton(booking));
+    return row;
+  }));
+}
+
+function renderReturnCalendar() {
+  const byDay = scheduledReturns(returnMonth);
+  $('#return-month').textContent = calendarMonthName.format(returnMonth);
+  $('#return-days').replaceChildren(...monthCells(returnMonth, date => {
+    const day = date.getDate();
+    const bookings = byDay.get(day) ?? [];
+    const cell = element('li', '');
+    const button = element('button', '', 'secondary return-day');
+    button.type = 'button';
+    button.dataset.day = day;
+    button.setAttribute('aria-label', calendarDateName.format(date) + ', ' + bookings.length +
+      (bookings.length === 1 ? ' return due' : ' returns due'));
+    button.append(element('span', String(day)));
+    if (bookings.length) button.append(element('small', String(bookings.length), 'return-count'));
+    button.addEventListener('click', () => showReturnsForDay(date, bookings));
+    cell.append(button);
+    return cell;
+  }));
+  const date = new Date(returnMonth.getFullYear(), returnMonth.getMonth(), selectedReturnDay);
+  showReturnsForDay(date, byDay.get(selectedReturnDay) ?? []);
+}
+
+$('#show-return-calendar').addEventListener('click', () => {
+  const today = new Date();
+  returnMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+  selectedReturnDay = today.getDate();
+  renderReturnCalendar();
+  returnCalendar.showModal();
+});
+
+for (const [selector, offset] of [['#return-prev', -1], ['#return-next', 1]]) {
+  $(selector).addEventListener('click', () => {
+    returnMonth.setMonth(returnMonth.getMonth() + offset);
+    selectedReturnDay = 1;
+    renderReturnCalendar();
+  });
 }
 
 function openCalendar(vehicle) {
@@ -566,6 +647,7 @@ async function refresh() {
     if (!document.querySelector('dialog[open]:not(#booking-details-dialog)')) $('#close-booking-details').focus();
   }
   if (calendarDialog.open) renderCalendar();
+  if (returnCalendar.open) renderReturnCalendar();
   updateNameSuggestions();
   filterFleet();
   if (!reservation.hidden) {

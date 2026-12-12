@@ -82,13 +82,18 @@ h2 { font-size: 1.2rem; }
 .booking-summary { display: grid; gap: .65rem; }
 .booking-summary { min-width: 0; overflow-wrap: anywhere; }
 .fleet-booking-actions { width: 100%; }
-#vehicle-calendar { max-height: calc(100dvh - 2rem); overflow-y: auto; }
+#vehicle-calendar, #return-calendar { max-height: calc(100dvh - 2rem); overflow-y: auto; }
 .calendar-navigation { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .5rem; margin: .75rem 0; text-align: center; }
 .calendar-navigation button { min-width: 2.8rem; }
 .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; text-align: center; }
 .calendar-weekdays { font-size: .75rem; font-weight: 700; }
-#calendar-days, .calendar-legend { padding: 0; list-style: none; }
-#calendar-days { margin: .3rem 0; }
+#calendar-days, #return-days, .calendar-legend, .return-list { padding: 0; list-style: none; }
+#calendar-days, #return-days { margin: .3rem 0; }
+.return-day { position: relative; width: 100%; min-width: 0; padding: .25rem 0; }
+.return-day[aria-pressed="true"] { background: var(--brand); color: white; border-color: var(--brand); }
+.return-count { display: block; font-size: .7rem; line-height: 1; }
+#return-date { margin-top: 1rem; }
+.return-list { display: grid; gap: .55rem; margin: .6rem 0; }
 .calendar-day { display: grid; place-items: center; min-height: 2.2rem; border-radius: .35rem; font-weight: 650; }
 .calendar-available { background: #dbefe5; color: #154734; }
 .calendar-booked { background: #ffe4e0; color: #832318; }
