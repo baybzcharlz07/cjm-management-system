@@ -82,6 +82,22 @@ h2 { font-size: 1.2rem; }
 .booking-summary { display: grid; gap: .65rem; }
 .booking-summary { min-width: 0; overflow-wrap: anywhere; }
 .fleet-booking-actions { width: 100%; }
+#vehicle-calendar { max-height: calc(100dvh - 2rem); overflow-y: auto; }
+.calendar-navigation { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .5rem; margin: .75rem 0; text-align: center; }
+.calendar-navigation button { min-width: 2.8rem; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; text-align: center; }
+.calendar-weekdays { font-size: .75rem; font-weight: 700; }
+#calendar-days, .calendar-legend { padding: 0; list-style: none; }
+#calendar-days { margin: .3rem 0; }
+.calendar-day { display: grid; place-items: center; min-height: 2.2rem; border-radius: .35rem; font-weight: 650; }
+.calendar-available { background: #dbefe5; color: #154734; }
+.calendar-booked { background: #ffe4e0; color: #832318; }
+.calendar-paused { background: #fff2d3; color: #624000; }
+.calendar-booked.calendar-day { text-decoration: line-through; }
+.calendar-paused.calendar-day { text-decoration: underline dotted; }
+.calendar-past { color: #5b6875; }
+.calendar-legend { display: flex; flex-wrap: wrap; gap: .35rem; margin: .75rem 0; }
+.calendar-legend li { border-radius: .35rem; padding: .25rem .45rem; font-size: .8rem; }
 #booking-details { margin-top: 1rem; }
 .login form, #reservation form { margin-top: 1.25rem; }
 .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

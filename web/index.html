@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CJM Management System</title>
-  <link rel="stylesheet" href="/style.css?v=reserved-actions">
-  <script src="/app.js?v=reserved-with-active-rental" defer></script>
+  <link rel="stylesheet" href="/style.css?v=availability-calendar">
+  <script src="/app.js?v=availability-calendar" defer></script>
 </head>
 <body>
   <header>
@@ -166,6 +166,28 @@
     </div>
     <p id="removed-cars-empty" class="model">No removed cars.</p>
     <ul id="removed-fleet" class="fleet"></ul>
+  </dialog>
+  <dialog id="vehicle-calendar" aria-labelledby="calendar-title">
+    <div class="heading">
+      <h2 id="calendar-title">Availability calendar</h2>
+      <button type="button" class="secondary" data-close>Close</button>
+    </div>
+    <p id="calendar-vehicle" class="model"></p>
+    <div class="calendar-navigation">
+      <button id="calendar-prev" type="button" class="secondary" aria-label="Previous month">‹</button>
+      <h3 id="calendar-month" aria-live="polite"></h3>
+      <button id="calendar-next" type="button" class="secondary" aria-label="Next month">›</button>
+    </div>
+    <div class="calendar-grid calendar-weekdays" aria-hidden="true">
+      <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+    </div>
+    <ol id="calendar-days" class="calendar-grid" aria-label="Daily availability"></ol>
+    <ul class="calendar-legend">
+      <li class="calendar-available">Available</li>
+      <li class="calendar-booked">Booked</li>
+      <li class="calendar-paused">Paused</li>
+    </ul>
+    <p class="model">A date is marked booked or paused if any of its remaining hours are blocked.</p>
   </dialog>
   <dialog id="booking-details-dialog" class="wide-dialog" aria-labelledby="booking-details-title">
     <div class="heading">

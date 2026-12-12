@@ -77,7 +77,7 @@ function modelName(vehicle) {
 }
 
 function searchKey(value) {
-  return value.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  return value.toLowerCase().replace(/\bnavarra\b/g, 'navara').replace(/[^\p{L}\p{N}]/gu, '');
 }
 
 function nameKey(value) {
@@ -92,6 +92,10 @@ function updateNameSuggestions() {
   $('#fleet-name-suggestions').replaceChildren(
     ...[...names.values()].sort((left, right) => left.localeCompare(right)).map(name => new Option(name))
   );
+}
+
+function isSuggestedName(value) {
+  return [...$('#fleet-name-suggestions').options].some(option => nameKey(option.value) === nameKey(value));
 }
 
 const fleetFilters = $('#fleet-filters');
@@ -109,13 +113,13 @@ function filterFleet() {
   $('#fleet').hidden = fleetStatus === null;
   const value = $('#fleet-search').value;
   const query = searchKey(value);
-  const exactName = [...$('#fleet-name-suggestions').options].some(option => nameKey(option.value) === nameKey(value));
+  const exactName = isSuggestedName(value);
   for (const [list, empty] of [['#fleet', '#fleet-empty'], ['#bookings', '#bookings-empty']]) {
     const cards = [...$(list).querySelectorAll('[data-fleet-search]')];
     const matching = cards.filter(card => {
-      const owner = card.dataset.owner;
-      return exactName ? nameKey(owner) === nameKey(value)
-        : card.dataset.fleetSearch.includes(query) || searchKey(owner).includes(query);
+      const people = [card.dataset.owner, card.dataset.ownerAtBooking, card.dataset.bookedBy].filter(Boolean);
+      return exactName ? people.some(person => nameKey(person) === nameKey(value))
+        : card.dataset.fleetSearch.includes(query) || people.some(person => searchKey(person).includes(query));
     });
     const matches = new Set(matching);
     for (const card of cards) {
@@ -140,11 +144,13 @@ function filterFleet() {
 
 $('#fleet-search').addEventListener('input', event => {
   setFleetStatus(event.currentTarget.value.trim() ? 'all' : null);
+  if (isSuggestedName(event.currentTarget.value)) setBookingsVisible(true);
   filterFleet();
 });
 $('#garage-search').addEventListener('submit', event => {
   event.preventDefault();
   setFleetStatus('all');
+  if ($('#fleet-search').value.trim()) setBookingsVisible(true);
   filterFleet();
 });
 fleetFilters.addEventListener('click', event => {
@@ -235,12 +241,15 @@ function renderBookingSummary(booking) {
   const card = element('article', '', 'panel booking-summary');
   card.dataset.fleetSearch = searchKey(booking.plate + ' ' + modelName(booking));
   card.dataset.owner = booking.current_owner ?? booking.owner_at_booking ?? '';
+  card.dataset.ownerAtBooking = booking.owner_at_booking ?? '';
+  card.dataset.bookedBy = booking.booked_by;
   const actions = element('div', '', 'actions booking-summary-actions');
   actions.append(bookingDetailsButton(booking));
   const handoverButton = bookingHandoverButton(booking);
   if (handoverButton) actions.append(handoverButton);
   card.append(bookingHeading(booking),
-    element('p', dateText(booking.pickup) + ' to ' + dateText(booking.due), 'model'), actions);
+    element('p', dateText(booking.pickup) + ' to ' + dateText(booking.due), 'model'),
+    element('p', 'Booked by ' + booking.booked_by, 'model'), actions);
   return card;
 }
 
@@ -390,6 +399,73 @@ function openPausesFor(plate) {
   return dashboard.pauses.filter(pause => pause.plate === plate && !pause.resumed_at);
 }
 
+const calendarDialog = $('#vehicle-calendar');
+const calendarMonthName = new Intl.DateTimeFormat(undefined, {month: 'long', year: 'numeric'});
+let calendarPlate;
+let calendarMonth;
+
+function calendarBlocks(plate) {
+  const now = dashboard.now;
+  const bookings = dashboard.bookings.filter(booking =>
+    booking.plate === plate && !booking.cancelled_at && !booking.returned_at);
+  return [
+    ...bookings.map(booking => ({
+      start: booking.released_at ?? booking.pickup,
+      end: booking.released_at && booking.due <= now ? Infinity : booking.due,
+      status: 'Booked',
+    })),
+    ...openPausesFor(plate).map(pause => ({
+      start: pause.pickup,
+      end: pause.due == null || pause.due <= now ? Infinity : pause.due,
+      status: 'Paused',
+    })),
+  ];
+}
+
+function renderCalendar() {
+  const year = calendarMonth.getFullYear();
+  const month = calendarMonth.getMonth();
+  const blocks = calendarBlocks(calendarPlate);
+  const now = dashboard.now;
+  const cells = Array.from({length: calendarMonth.getDay()}, () => {
+    const cell = element('li', '');
+    cell.setAttribute('aria-hidden', 'true');
+    return cell;
+  });
+  const days = new Date(year, month + 1, 0).getDate();
+  for (let day = 1; day <= days; day++) {
+    const date = new Date(year, month, day);
+    const start = date.getTime() / 1000;
+    const end = new Date(year, month, day + 1).getTime() / 1000;
+    const overlaps = block => block.start < end && block.end > Math.max(start, now);
+    const status = end <= now ? 'Past' :
+      blocks.some(block => block.status === 'Paused' && overlaps(block)) ? 'Paused' :
+      blocks.some(overlaps) ? 'Booked' : 'Available';
+    const cell = element('li', String(day), 'calendar-day calendar-' + status.toLowerCase());
+    cell.setAttribute('aria-label', dates.format(date) + ' · ' + status);
+    cell.title = status;
+    cells.push(cell);
+  }
+  $('#calendar-month').textContent = calendarMonthName.format(calendarMonth);
+  $('#calendar-days').replaceChildren(...cells);
+}
+
+function openCalendar(vehicle) {
+  calendarPlate = vehicle.plate;
+  const today = new Date();
+  calendarMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+  $('#calendar-vehicle').textContent = vehicle.plate + ' · ' + modelName(vehicle);
+  renderCalendar();
+  calendarDialog.showModal();
+}
+
+for (const [selector, offset] of [['#calendar-prev', -1], ['#calendar-next', 1]]) {
+  $(selector).addEventListener('click', () => {
+    calendarMonth.setMonth(calendarMonth.getMonth() + offset);
+    renderCalendar();
+  });
+}
+
 function renderViewedPauses() {
   const cards = openPausesFor(viewedPausePlate).map(pause => {
     const card = pauseRecord(pause);
@@ -452,6 +528,11 @@ async function refresh() {
     title.append(element('h2', vehicle.plate), vehicleMenu(vehicle, hasPause));
     card.append(title, element('p', modelName(vehicle), 'model vehicle-description'),
       element('p', vehicle.owner, 'model vehicle-description'), vehicleStatus(vehicle, hasPause));
+    const calendar = element('button', 'Availability calendar', 'secondary');
+    calendar.type = 'button';
+    calendar.setAttribute('aria-label', 'Availability calendar for ' + vehicle.plate);
+    calendar.addEventListener('click', () => openCalendar(vehicle));
+    card.append(calendar);
     if (hasReservation && vehicle.status !== 'Reserved') {
       card.append(element('span', 'Reservation on file', 'status reserved'));
     }
@@ -484,6 +565,7 @@ async function refresh() {
     renderViewedBooking();
     if (!document.querySelector('dialog[open]:not(#booking-details-dialog)')) $('#close-booking-details').focus();
   }
+  if (calendarDialog.open) renderCalendar();
   updateNameSuggestions();
   filterFleet();
   if (!reservation.hidden) {
