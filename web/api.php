@@ -132,15 +132,16 @@ function saveVehicle(PDO $db, array $data, int $now): int
 function addOperatorCar(PDO $db, string $name, array $data, int $now): void
 {
     requireApi(nameKey($name) !== 'company-owned', 400, "Use a person's name for the operator.");
-    query($db, 'INSERT IGNORE INTO owners (name) VALUES (?)', [$name]);
-    saveVehicle($db, [
+    $vehicle = [
         'make' => field($data, 'car_make', 'car make'),
         'model' => field($data, 'car_model', 'car model'),
         'plate' => field($data, 'car_plate', 'plate number', 24),
         'color' => field($data, 'car_color', 'car color'),
         'owner' => $name,
         'added_by' => $data['added_by'] ?? null,
-    ], $now);
+    ];
+    query($db, 'INSERT IGNORE INTO owners (name) VALUES (?)', [$name]);
+    saveVehicle($db, $vehicle, $now);
 }
 
 function recordActivity(PDO $db, string $plate, string $action, string $name, int $now): void
@@ -402,7 +403,14 @@ function dispatch(PDO $db, string $method, string $path, array $data, string $to
             $name = field($data, 'name', 'operator name');
             if ($path === 'operators') {
                 requireApi(!operatorExists($db, $name), 409, 'That operator already exists. Reactivate them if needed.');
+                requireApi(nameKey($name) !== 'company-owned', 400, "Use a person's name for the operator.");
                 query($db, 'INSERT INTO operators (name) VALUES (?)', [$name]);
+                if (field($data, 'car_make', 'car make', 80, true) === ''
+                    && field($data, 'car_model', 'car model', 80, true) === ''
+                    && field($data, 'car_plate', 'plate number', 24, true) === ''
+                    && field($data, 'car_color', 'car color', 80, true) === '') {
+                    return [201, (object)[]];
+                }
             } else {
                 requireApi(one($db, 'SELECT name FROM operators WHERE name=?', [$name]) !== null, 404, 'Operator not found.');
             }

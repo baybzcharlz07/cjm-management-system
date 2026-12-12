@@ -530,9 +530,20 @@ def dispatch(db, method, path, data, token, device=""):
         name = field_text(data, "name", "operator name")
         if operator_name_exists(db, name):
             raise Problem(409, "That operator already exists. Reactivate them if needed.")
-        details = operator_car_details(data)
+        if person_key(name) == "company-owned":
+            raise Problem(400, "Use a person's name for the operator.")
+        has_car = any(
+            field_text(data, key, label, limit, optional=True)
+            for key, label, limit in (
+                ("car_make", "car make", 80),
+                ("car_model", "car model", 80),
+                ("car_plate", "plate number", 24),
+                ("car_color", "car color", 80),
+            )
+        )
         db.execute("INSERT INTO operators (name) VALUES (?)", (name,))
-        add_operator_car(db, name, details, data.get("added_by"), now)
+        if has_car:
+            add_operator_car(db, name, operator_car_details(data), data.get("added_by"), now)
         return 201, {}, None
     if method == "POST" and path == "/api/v1/operators/cars":
         name = field_text(data, "name", "operator name")
