@@ -246,15 +246,16 @@
       <h2 id="operators-title">Manage operators</h2>
       <label>Operator name<input name="name" maxlength="80" required></label>
       <fieldset>
-        <legend>Operator's car</legend>
+        <legend>Operator's car (optional)</legend>
+        <p class="model">Leave these fields blank to add just the operator. To add a car now, fill in all four fields and select Added by.</p>
         <div class="grid">
-          <label>Car make<input name="car_make" maxlength="80" required></label>
-          <label>Car model<input name="car_model" maxlength="80" required></label>
-          <label>Plate number<input name="car_plate" maxlength="24" autocapitalize="characters" required></label>
-          <label>Car color<input name="car_color" maxlength="80" required></label>
+          <label>Car make<input name="car_make" maxlength="80"></label>
+          <label>Car model<input name="car_model" maxlength="80"></label>
+          <label>Plate number<input name="car_plate" maxlength="24" autocapitalize="characters"></label>
+          <label>Car color<input name="car_color" maxlength="80"></label>
         </div>
       </fieldset>
-      <label>Added by<select name="added_by" required></select></label>
+      <label>Added by<select name="added_by"></select></label>
       <div class="actions"><button type="submit">Add operator</button></div>
       <p class="form-error" role="alert" hidden></p>
     </form>
