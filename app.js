@@ -119,7 +119,8 @@ function filterFleet() {
     });
     const matches = new Set(matching);
     for (const card of cards) {
-      const statusFits = list !== '#fleet' || fleetStatus === 'all' || card.dataset.fleetStatus === fleetStatus;
+      const statusFits = list !== '#fleet' || fleetStatus === 'all' ||
+        (fleetStatus === 'reserved' ? card.dataset.hasReservation === 'true' : card.dataset.fleetStatus === fleetStatus);
       card.hidden = !matches.has(card) || !statusFits;
     }
     $(empty).hidden = (!query && list !== '#fleet') || cards.some(card => !card.hidden);
@@ -441,6 +442,9 @@ async function refresh() {
     card.dataset.fleetSearch = searchKey(vehicle.plate + ' ' + modelName(vehicle));
     card.dataset.owner = vehicle.owner ?? '';
     const hasPause = openPausesFor(vehicle.plate).length > 0;
+    const activeBookings = activeBookingsByPlate.get(vehicle.plate) ?? [];
+    const hasReservation = activeBookings.some(booking => !booking.released_at);
+    card.dataset.hasReservation = String(hasReservation);
     card.dataset.fleetStatus = hasPause ? 'other' : ({
       'Available now': 'available', Reserved: 'reserved',
     }[vehicle.status] ?? 'other');
@@ -448,7 +452,9 @@ async function refresh() {
     title.append(element('h2', vehicle.plate), vehicleMenu(vehicle, hasPause));
     card.append(title, element('p', modelName(vehicle), 'model vehicle-description'),
       element('p', vehicle.owner, 'model vehicle-description'), vehicleStatus(vehicle, hasPause));
-    const activeBookings = activeBookingsByPlate.get(vehicle.plate) ?? [];
+    if (hasReservation && vehicle.status !== 'Reserved') {
+      card.append(element('span', 'Reservation on file', 'status reserved'));
+    }
     if (activeBookings.length === 1) {
       const actions = element('div', '', 'actions booking-summary-actions fleet-booking-actions');
       actions.append(bookingDetailsButton(activeBookings[0]));
