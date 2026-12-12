@@ -234,22 +234,26 @@ function renderBookingSummary(booking) {
   const card = element('article', '', 'panel booking-summary');
   card.dataset.fleetSearch = searchKey(booking.plate + ' ' + modelName(booking));
   card.dataset.owner = booking.current_owner ?? booking.owner_at_booking ?? '';
-  const view = element('button', 'View details', 'secondary');
-  view.type = 'button';
-  view.dataset.bookingId = booking.id;
-  view.setAttribute('aria-label', 'View details for booking #' + booking.id + ' · ' + booking.plate);
-  view.addEventListener('click', () => {
-    viewedBookingId = booking.id;
-    renderViewedBooking();
-    bookingDetailsDialog.showModal();
-  });
   const actions = element('div', '', 'actions booking-summary-actions');
-  actions.append(view);
+  actions.append(bookingDetailsButton(booking));
   const handoverButton = bookingHandoverButton(booking);
   if (handoverButton) actions.append(handoverButton);
   card.append(bookingHeading(booking),
     element('p', dateText(booking.pickup) + ' to ' + dateText(booking.due), 'model'), actions);
   return card;
+}
+
+function bookingDetailsButton(booking) {
+  const button = element('button', 'View details', 'secondary');
+  button.type = 'button';
+  button.dataset.bookingId = booking.id;
+  button.setAttribute('aria-label', 'View details for booking #' + booking.id + ' · ' + booking.plate);
+  button.addEventListener('click', () => {
+    viewedBookingId = booking.id;
+    renderViewedBooking();
+    bookingDetailsDialog.showModal();
+  });
+  return button;
 }
 
 function bookingHandoverButton(booking) {
@@ -269,8 +273,8 @@ function renderViewedBooking() {
 }
 
 bookingDetailsDialog.addEventListener('close', () => {
-  const opener = $('#bookings [data-booking-id="' + viewedBookingId + '"]');
-  if (dashboard && opener && !opener.closest('[hidden]')) opener.focus();
+  const openers = document.querySelectorAll('[data-booking-id="' + viewedBookingId + '"]');
+  if (dashboard) [...openers].find(button => !button.closest('[hidden]'))?.focus();
   viewedBookingId = undefined;
 });
 
@@ -426,9 +430,12 @@ async function refresh() {
   $('#signin').hidden = true;
   $('#header-tools').hidden = false;
   $('#dashboard').hidden = false;
-  const activeBookingPlates = new Set(dashboard.bookings
-    .filter(booking => !booking.cancelled_at && !booking.returned_at)
-    .map(booking => booking.plate));
+  const activeBookingsByPlate = new Map();
+  for (const booking of dashboard.bookings) {
+    if (booking.cancelled_at || booking.returned_at) continue;
+    if (!activeBookingsByPlate.has(booking.plate)) activeBookingsByPlate.set(booking.plate, []);
+    activeBookingsByPlate.get(booking.plate).push(booking);
+  }
   $('#fleet').replaceChildren(...dashboard.vehicles.map(vehicle => {
     const card = element('li', '', 'panel fleet-car');
     card.dataset.fleetSearch = searchKey(vehicle.plate + ' ' + modelName(vehicle));
@@ -441,7 +448,14 @@ async function refresh() {
     title.append(element('h2', vehicle.plate), vehicleMenu(vehicle, hasPause));
     card.append(title, element('p', modelName(vehicle), 'model vehicle-description'),
       element('p', vehicle.owner, 'model vehicle-description'), vehicleStatus(vehicle, hasPause));
-    if (activeBookingPlates.has(vehicle.plate)) {
+    const activeBookings = activeBookingsByPlate.get(vehicle.plate) ?? [];
+    if (activeBookings.length === 1) {
+      const actions = element('div', '', 'actions booking-summary-actions fleet-booking-actions');
+      actions.append(bookingDetailsButton(activeBookings[0]));
+      const handoverButton = bookingHandoverButton(activeBookings[0]);
+      if (handoverButton) actions.append(handoverButton);
+      card.append(actions);
+    } else if (activeBookings.length > 1) {
       const bookings = element('button', 'View bookings', 'secondary');
       bookings.type = 'button';
       bookings.setAttribute('aria-label', 'View bookings for ' + vehicle.plate);
