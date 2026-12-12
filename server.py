@@ -745,8 +745,9 @@ class Handler(BaseHTTPRequestHandler):
             allowed = {f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}"}
             if host not in allowed:
                 raise Problem(403, "Use the local app URL.")
-            if self.command == "GET" and self.path in ASSETS:
-                name, kind = ASSETS[self.path]
+            asset_path = self.path.partition("?")[0]
+            if self.command == "GET" and asset_path in ASSETS:
+                name, kind = ASSETS[asset_path]
                 self.respond(200, (ROOT / "web" / name).read_bytes(), kind)
                 return
             data = {}
