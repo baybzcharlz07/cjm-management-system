@@ -458,6 +458,12 @@ function localInput(date) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
 
+function nextDayInput(date) {
+  const nextDay = new Date(date);
+  nextDay.setDate(nextDay.getDate() + 1);
+  return localInput(nextDay);
+}
+
 function windowData() {
   const pickup = new Date(fields.pickup.value);
   const due = new Date(fields.due.value);
@@ -472,15 +478,24 @@ async function loadPlates() {
   summary.hidden = true;
   options(fields.plate, 'Select a plate', []);
   const window = windowData();
-  if (!window || !fields.model.value) {
-    hint.textContent = 'Choose a valid pickup and return time and a car model.';
+  if (!fields.model.value) {
+    hint.textContent = 'Choose a car model to see its plates.';
+    return;
+  }
+  const cars = dashboard.vehicles.filter(vehicle => modelName(vehicle) === fields.model.value);
+  if (!window) {
+    for (const {plate} of cars) {
+      const option = new Option(plate + ' · check dates', plate);
+      option.disabled = true;
+      fields.plate.add(option);
+    }
+    hint.textContent = 'Set the planned return after pickup to check these plates.';
     return;
   }
   hint.textContent = 'Checking availability…';
   try {
     const availability = await api('availability', window);
     if (!dashboard || request !== availabilityRequest) return;
-    const cars = dashboard.vehicles.filter(vehicle => modelName(vehicle) === fields.model.value);
     for (const {plate} of cars) {
       const info = availability[plate];
       fields.plate.add(plateOption(plate, info));
@@ -549,8 +564,9 @@ $('#new-booking').addEventListener('click', () => {
   message();
   reserve.reset();
   updatePayment();
-  fields.pickup.value = localInput(new Date());
-  fields.due.value = localInput(new Date(Date.now() + 86400000));
+  const pickup = new Date();
+  fields.pickup.value = localInput(pickup);
+  fields.due.value = nextDayInput(pickup);
   updateReservationOptions();
   fields.model.value = '';
   fields.booked_by.value = '';
@@ -558,7 +574,12 @@ $('#new-booking').addEventListener('click', () => {
   fields.pickup.focus();
   loadPlates();
 });
-for (const name of ['pickup', 'due', 'model']) fields[name].addEventListener('change', loadPlates);
+fields.pickup.addEventListener('change', () => {
+  const pickup = new Date(fields.pickup.value);
+  if (fields.pickup.value && !windowData()) fields.due.value = nextDayInput(pickup);
+  loadPlates();
+});
+for (const name of ['due', 'model']) fields[name].addEventListener('change', loadPlates);
 $('#cancel-reserve').addEventListener('click', () => {
   reservation.hidden = true;
   $('#new-booking').focus();
