@@ -235,6 +235,7 @@ function renderBookingSummary(booking) {
   card.dataset.fleetSearch = searchKey(booking.plate + ' ' + modelName(booking));
   card.dataset.owner = booking.current_owner ?? booking.owner_at_booking ?? '';
   const view = element('button', 'View details', 'secondary');
+  view.type = 'button';
   view.dataset.bookingId = booking.id;
   view.setAttribute('aria-label', 'View details for booking #' + booking.id + ' · ' + booking.plate);
   view.addEventListener('click', () => {
@@ -242,9 +243,23 @@ function renderBookingSummary(booking) {
     renderViewedBooking();
     bookingDetailsDialog.showModal();
   });
+  const actions = element('div', '', 'actions booking-summary-actions');
+  actions.append(view);
+  const handoverButton = bookingHandoverButton(booking);
+  if (handoverButton) actions.append(handoverButton);
   card.append(bookingHeading(booking),
-    element('p', dateText(booking.pickup) + ' to ' + dateText(booking.due), 'model'), view);
+    element('p', dateText(booking.pickup) + ' to ' + dateText(booking.due), 'model'), actions);
   return card;
+}
+
+function bookingHandoverButton(booking) {
+  if (booking.returned_at || booking.cancelled_at ||
+      (booking.vehicle_removed_at && !booking.released_at)) return null;
+  const step = booking.released_at ? 'return' : 'release';
+  const button = element('button', step === 'return' ? 'Mark returned' : 'Release car', 'secondary');
+  button.type = 'button';
+  button.addEventListener('click', () => openHandover(booking, step));
+  return button;
 }
 
 function renderViewedBooking() {
@@ -281,10 +296,8 @@ function renderBooking(booking, archived = false) {
   ]);
   if (!archived && !booking.returned_at && !booking.cancelled_at) {
     const actions = element('div', '', 'actions');
-    const step = booking.released_at ? 'return' : 'release';
-    const button = element('button', step === 'return' ? 'Mark returned' : 'Release car', 'secondary');
-    button.addEventListener('click', () => openHandover(booking, step));
-    if (!booking.vehicle_removed_at || booking.released_at) actions.append(button);
+    const handoverButton = bookingHandoverButton(booking);
+    if (handoverButton) actions.append(handoverButton);
     if (!booking.released_at) {
       const cancel = element('button', 'Cancel reservation', 'secondary');
       cancel.addEventListener('click', () => openCancellation(booking));
@@ -413,6 +426,9 @@ async function refresh() {
   $('#signin').hidden = true;
   $('#header-tools').hidden = false;
   $('#dashboard').hidden = false;
+  const activeBookingPlates = new Set(dashboard.bookings
+    .filter(booking => !booking.cancelled_at && !booking.returned_at)
+    .map(booking => booking.plate));
   $('#fleet').replaceChildren(...dashboard.vehicles.map(vehicle => {
     const card = element('li', '', 'panel fleet-car');
     card.dataset.fleetSearch = searchKey(vehicle.plate + ' ' + modelName(vehicle));
@@ -425,6 +441,18 @@ async function refresh() {
     title.append(element('h2', vehicle.plate), vehicleMenu(vehicle, hasPause));
     card.append(title, element('p', modelName(vehicle), 'model vehicle-description'),
       element('p', vehicle.owner, 'model vehicle-description'), vehicleStatus(vehicle, hasPause));
+    if (activeBookingPlates.has(vehicle.plate)) {
+      const bookings = element('button', 'View bookings', 'secondary');
+      bookings.type = 'button';
+      bookings.setAttribute('aria-label', 'View bookings for ' + vehicle.plate);
+      bookings.addEventListener('click', () => {
+        $('#fleet-search').value = vehicle.plate;
+        setBookingsVisible(true);
+        filterFleet();
+        $('#bookings .booking-summary:not([hidden]) button')?.focus();
+      });
+      card.append(bookings);
+    }
     return card;
   }));
   if (pauseDetailsDialog.open) renderViewedPauses();
@@ -592,13 +620,19 @@ reserve.addEventListener('submit', event => {
     return;
   }
   submit(reserve, async () => {
-    await api('bookings', {...window, plate: fields.plate.value, booked_by: fields.booked_by.value,
+    const {id} = await api('bookings', {...window, plate: fields.plate.value, booked_by: fields.booked_by.value,
       rental_total: fields.rental_total.value.trim(), dp_received: fields.dp_received.value.trim() || '0'});
     reservation.hidden = true;
     message('Reservation saved.');
     await refresh();
     await refreshAlerts();
-    $('#new-booking').focus();
+    const booking = $('#bookings [data-booking-id="' + id + '"]');
+    if (booking?.closest('.booking-summary').hidden) {
+      $('#fleet-search').value = '';
+      filterFleet();
+    }
+    setBookingsVisible(true);
+    (booking ?? bookingListToggle).focus();
   }, error => {
     message(error.message);
     if (dashboard) loadPlates();

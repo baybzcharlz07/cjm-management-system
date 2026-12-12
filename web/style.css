@@ -80,7 +80,7 @@ h2 { font-size: 1.2rem; }
 #reservation, #bookings { margin-top: 1rem; }
 #bookings, form, .grid { display: grid; gap: 1rem; }
 .booking-summary { display: grid; gap: .65rem; }
-.booking-summary > button { justify-self: start; }
+.booking-summary { min-width: 0; overflow-wrap: anywhere; }
 #booking-details { margin-top: 1rem; }
 .login form, #reservation form { margin-top: 1.25rem; }
 .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -117,6 +117,16 @@ dialog::backdrop { background: #14263899; }
   main { padding-top: 1.25rem; }
   .grid { grid-template-columns: minmax(0, 1fr); }
   dl { grid-template-columns: minmax(0, 7rem) minmax(0, 1fr); font-size: .92rem; }
+  .booking-summary-actions, #booking-details .actions, #handover .actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .5rem;
+  }
+  #booking-details-dialog, #handover {
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
 }
 .garage-intro {
   display: grid;
